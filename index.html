@@ -416,6 +416,7 @@ docker compose down
 docker compose up -d --pull always
 docker exec -it mediawall sh
 cd /opt/containerd/mediawall
+runuser -u appuser -- sh -c "cd /media && python3 generate_nav.py"
 mv /tmp/Downloads/*.{png,jpg,jpeg} /opt/containerd/mediawall/data/picture/
   
 # Docker复制命令
