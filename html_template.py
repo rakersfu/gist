@@ -18,8 +18,47 @@ def generate_html(batch_size=30):
 <link rel="icon" href="./icons/favicon.ico" type="image/x-icon">
 <link rel="shortcut icon" href="./icons/favicon.ico" type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://cdn.tailwindcss.com"></script>
+
 <style>
+  /* ========== 本地静态 Preflight（替代 cdn.tailwindcss.com）==========
+     来源：Tailwind v3.4.17 base 层，已把 theme() 展开为默认值
+     必须放在所有自有样式之前，保证层叠顺序与原 Tailwind base 一致
+     =============================================================== */
+  *,::after,::before {{ box-sizing:border-box; border-width:0; border-style:solid; border-color:#e5e7eb; }}
+  ::after,::before {{ --tw-content:''; }}
+  html {{ line-height:1.5; -webkit-text-size-adjust:100%; -moz-tab-size:4; tab-size:4;
+    font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";
+    font-feature-settings:normal; font-variation-settings:normal;
+    -webkit-tap-highlight-color:transparent; }}
+  body {{ margin:0; line-height:inherit; }}
+  h1,h2,h3,h4,h5,h6 {{ font-size:inherit; font-weight:inherit; }}
+  a {{ color:inherit; text-decoration:inherit; }}
+  b,strong {{ font-weight:bolder; }}
+  code,kbd,pre,samp {{ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+    font-size:1em; }}
+  small {{ font-size:80%; }}
+  sub,sup {{ font-size:75%; line-height:0; position:relative; vertical-align:baseline; }}
+  sub {{ bottom:-.25em; }}
+  sup {{ top:-.5em; }}
+  button,input,optgroup,select,textarea {{ font-family:inherit; font-feature-settings:inherit;
+    font-variation-settings:inherit; font-size:100%; font-weight:inherit; line-height:inherit;
+    letter-spacing:inherit; color:inherit; margin:0; padding:0; }}
+  button,select {{ text-transform:none; }}
+  button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]) {{
+    -webkit-appearance:button; background-color:transparent; background-image:none; }}
+  [role=button],button {{ cursor:pointer; }}
+  :disabled {{ cursor:default; }}
+  audio,canvas,embed,iframe,img,object,svg,video {{ display:block; vertical-align:middle; }}
+  img,video {{ max-width:100%; height:auto; }}
+  blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre {{ margin:0; }}
+  fieldset {{ margin:0; padding:0; }}
+  legend {{ padding:0; }}
+  menu,ol,ul {{ list-style:none; margin:0; padding:0; }}
+  dialog {{ padding:0; }}
+  textarea {{ resize:vertical; }}
+  input::placeholder,textarea::placeholder {{ opacity:1; color:#9ca3af; }}
+  [hidden]:where(:not([hidden=until-found])) {{ display:none; }}
+  
   :root {{ --tile-size: 160px; }}
   [data-theme="light"] {{ --bg:#ffffff; --text:#111827; --muted-bg:#f3f4f6; --accent:#3b82f6; }}
   [data-theme="dark"]   {{ --bg:#0b0f1a; --text:#e5e7eb; --muted-bg:#1f2937; --accent:#60a5fa; }}
