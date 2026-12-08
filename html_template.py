@@ -296,8 +296,6 @@ def generate_html(batch_size=30):
   @keyframes breathe {{0%{{transform:scale(1);}}50%{{transform:scale(1.15);}}100%{{transform:scale(1);}}}}
   #load-progress.complete {{animation:flash 1s ease-in-out 3;}}
 
-  body::before {{ content:"TPL-V4-OK"; position:fixed; top:0; left:50%; transform:translateX(-50%);
-    background:#e11d48; color:#fff; padding:4px 12px; z-index:999999; font-size:14px; }}
 </style>
 </head>
 <body>
