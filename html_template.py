@@ -22,6 +22,10 @@ def generate_html(batch_size=30):
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="./static/tailwind.css">
 <style>
+  /* [FIX] 2026-12-08 reset 把标题字号/字重归零，这里补回设计意图 */
+  h1, h2, h3, h4, h5, h6 {{ font-weight: 700; }}
+  #welcome h1 {{ font-size: 1.9rem; margin: 0 0 12px; }}
+  /* 原有代码，保持不变 */
   :root {{ --tile-size: 160px; }}
   [data-theme="light"] {{ --bg:#ffffff; --text:#111827; --muted-bg:#f3f4f6; --accent:#3b82f6; }}
   [data-theme="dark"]   {{ --bg:#0b0f1a; --text:#e5e7eb; --muted-bg:#1f2937; --accent:#60a5fa; }}
