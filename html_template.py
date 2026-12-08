@@ -120,12 +120,16 @@ def generate_html(batch_size=30):
 
   .overlay {{ position:absolute; inset:0; background:rgba(0,0,0,0.28); border-radius:8px; }}
   .overlay svg {{
-    position:absolute; top:8px; left:8px;
-    width:min(56px,42%) !important;
-    height:auto !important;
-    color:#fff !important;
-    opacity:.95;
-    filter:drop-shadow(0 2px 6px rgba(0,0,0,.65));
+    position:absolute!important;
+    left:8px!important; top:8px!important;
+    width:min(56px,40%)!important;
+    height:min(56px,40%)!important;
+    color:#fff!important;
+    fill:#fff!important;
+    opacity:1!important;
+    z-index:20!important;
+    pointer-events:none;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.75));
   }}
 
   .video-wrapper,.audio-wrapper {{
