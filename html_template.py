@@ -397,7 +397,8 @@ def generate_html(batch_size=30):
     <button class="modal-nav modal-prev" onclick="prevImage(event)"></button>
     <button class="modal-nav modal-next" onclick="nextImage(event)"></button>
     <div class="modal-counter" id="modal-counter"></div>
-    <img id="modal-img" src="" alt="">
+    /* <img id="modal-img" src="" alt=""> */
+    <img id="modal-img" alt>
   </div>
 </div>
 
