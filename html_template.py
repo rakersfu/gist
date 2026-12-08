@@ -1,8 +1,3 @@
-# html_template_mvp.py —— 2026 物理极限美学（统一 1:1 预览框 + 图片文件名同风格 + 极致紧凑模式）
-# [FIX] 2026-12 修复：模态框跨类型切换 / 缩放残留 / 根目录空键 / 搜索态展开污染 /
-#       去扩展名误截 / 背景 URL 转义 / 文本多层后缀 / Promise 未捕获 / 切相册停播 / batch_size 参数失效
-# [FIX] 2026-12-08 Tailwind CDN → 本地 Preflight 产物（<link> 保持在 <style> 之前）；
-#       控制条按钮 padding 归零，修复默认缩略图尺寸下播放按钮被裁掉的问题
 import json
 
 
@@ -163,15 +158,7 @@ def generate_html(batch_size=30):
     box-shadow:0 0 12px rgba(255,255,255,0.5);
   }}
 
-  /* ==========================================
-     极致紧凑模式 (Compact Mode) - 修正版
-     当 Tile 宽度小于 150px 时激活
-     策略：
-     1. 隐藏时间标签 .time
-     2. 隐藏进度条 .progress (省出空间给按钮)
-     3. 保留并缩小 .pip, .fs, .loop
-     4. 确保 .play 按钮可见且不被压缩
-     ========================================== */
+  /* ===极致紧凑模式修正版==== */
   .tile.compact .time {{ display: none !important; }}
   .tile.compact .progress {{ display: none !important; }}
 
@@ -330,16 +317,7 @@ def generate_html(batch_size=30):
   @keyframes breathe {{0%{{transform:scale(1);}}50%{{transform:scale(1.15);}}100%{{transform:scale(1);}}}}
   #load-progress.complete {{animation:flash 1s ease-in-out 3;}}
 
-  /* ==========================================================
-     [FIX-PLAY] 播放按钮不可见修复
-     根因：全局 button{{padding:10px 16px}} 让控制条按钮膨胀，
-     在 ~146px 宽的 1:1 预览框里被迫换行成 5~6 行，
-     总高超出容器；.custom-player 为 bottom:28px 定位、向上生长，
-     顶部（播放键/进度条）被 .video-wrapper 的 overflow:hidden 裁掉。
-     CDN 时代 Preflight 的 button{{padding:0}} 因注入顺序在后而胜出，
-     所以不发作；换成 <link> 后层叠顺序反转，本页规则胜出即暴露。
-     修法：把控制条内按钮的内边距归零，复原 CDN 版的尺寸。
-     ========================================================== */
+  /* =========[FIX-PLAY] 播放按钮不可见修复====== */
   .custom-controls {{ gap: 6px; }}
   .custom-controls > div {{ display: flex; align-items: center; gap: 2px; }}
   .custom-controls button {{
