@@ -1,8 +1,15 @@
-# html_template_mvp.py —— 2026 物理极限美学（统一 1:1 预览框 + 图片文件名同风格）
+# html_template_mvp.py —— 2026 物理极限美学（统一 1:1 预览框 + 图片文件名同风格 + 极致紧凑模式）
+# [FIX] 2026-12 修复：模态框跨类型切换 / 缩放残留 / 根目录空键 / 搜索态展开污染 /
+#       去扩展名误截 / 背景 URL 转义 / 文本多层后缀 / Promise 未捕获 / 切相册停播 / batch_size 参数失效
 import json
 
 
 def generate_html(batch_size=30):
+  # [FIX-12] batch_size 参数原先未生效，改为真正注入到 JS 的 BATCH_SIZE
+  try:
+    batch_size = max(1, int(batch_size))
+  except (TypeError, ValueError):
+    batch_size = 30
   return rf"""<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
@@ -11,31 +18,8 @@ def generate_html(batch_size=30):
 <link rel="icon" href="./icons/favicon.ico" type="image/x-icon">
 <link rel="shortcut icon" href="./icons/favicon.ico" type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.tailwindcss.com"></script>
 <style>
-  /* ===== 本地 Preflight：等价替换 Tailwind Play CDN 的运行时 reset ===== */
-  *,::before,::after {{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb;}}
-  html {{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;}}
-  body {{line-height:inherit;}}
-  h1,h2,h3,h4,h5,h6 {{font-size:inherit;font-weight:inherit;}}
-  blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre {{margin:0;}}
-  ol,ul,menu {{list-style:none;margin:0;padding:0;}}
-  a {{color:inherit;text-decoration:inherit;}}
-  b,strong {{font-weight:bolder;}}
-  button,input,optgroup,select,textarea {{font-family:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0;}}
-  button,select {{text-transform:none;}}
-  button,input:where([type=button]),input[type=reset],input[type=submit] {{-webkit-appearance:button;background-color:transparent;background-image:none;}}
-  ::-webkit-inner-spin-button,::-webkit-outer-spin-button {{height:auto;}}
-  ::-webkit-file-upload-button {{-webkit-appearance:button;font:inherit;}}
-  img,svg,video,canvas,audio,iframe,embed,object {{display:block;vertical-align:middle;}}
-  img,video {{max-width:100%;height:auto;}}
-  input::placeholder,textarea::placeholder {{opacity:1;color:#9ca3af;}}
-  button,[role=button] {{cursor:pointer;}}
-  :disabled {{cursor:default;}}
-  textarea {{resize:vertical;}}
-  progress {{vertical-align:baseline;}}
-  [hidden] {{display:none;}}
-
-  /* ===== 以下为原有样式，未做任何改动 ===== */
   :root {{ --tile-size: 160px; }}
   [data-theme="light"] {{ --bg:#ffffff; --text:#111827; --muted-bg:#f3f4f6; --accent:#3b82f6; }}
   [data-theme="dark"]   {{ --bg:#0b0f1a; --text:#e5e7eb; --muted-bg:#1f2937; --accent:#60a5fa; }}
@@ -119,18 +103,6 @@ def generate_html(batch_size=30):
   }}
 
   .overlay {{ position:absolute; inset:0; background:rgba(0,0,0,0.28); border-radius:8px; }}
-  .overlay svg {{
-    position:absolute!important;
-    left:8px!important; top:8px!important;
-    width:min(56px,40%)!important;
-    height:min(56px,40%)!important;
-    color:#fff!important;
-    fill:#fff!important;
-    opacity:1!important;
-    z-index:20!important;
-    pointer-events:none;
-    filter:drop-shadow(0 2px 6px rgba(0,0,0,.75));
-  }}
 
   .video-wrapper,.audio-wrapper {{
     position:relative;width:100%;background:#000;border-radius:8px;overflow:hidden;
@@ -172,11 +144,61 @@ def generate_html(batch_size=30):
   }}
 
   .custom-controls {{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:38px;}}
-  .custom-controls input[type="range"] {{flex:1;height:6px;background:#444;border-radius:3px;}}
+  .custom-controls input[type="range"] {{flex:none;width:60%;height:6px;background:#444;border-radius:3px;}}
   .custom-controls input[type="range"]::-webkit-slider-thumb,
   .custom-controls input[type="range"]::-moz-range-thumb {{
     width:18px;height:18px;background:var(--accent);border-radius:50%;
     box-shadow:0 0 12px rgba(255,255,255,0.5);
+  }}
+
+  /* ==========================================
+     极致紧凑模式 (Compact Mode) - 修正版
+     当 Tile 宽度小于 150px 时激活
+     策略：
+     1. 隐藏时间标签 .time
+     2. 隐藏进度条 .progress (省出空间给按钮)
+     3. 保留并缩小 .pip, .fs, .loop
+     4. 确保 .play 按钮可见且不被压缩
+     ========================================== */
+  .tile.compact .time {{ display: none !important; }}
+  .tile.compact .progress {{ display: none !important; }}
+
+  .tile.compact .custom-controls {{
+    min-height: 28px;
+    gap: 4px;
+    padding: 0 4px;
+    justify-content: center; /* 居中排列剩余按钮 */
+  }}
+
+  .tile.compact .play {{
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    padding: 0;
+  }}
+  .tile.compact .play svg {{
+    width: 18px;
+    height: 18px;
+  }}
+
+  .tile.compact .pip,
+  .tile.compact .fs,
+  .tile.compact .loop {{
+    font-size: 1.0rem; /* 缩小字体 */
+    line-height: 1;
+    padding: 0;
+    width: auto;
+    height: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.8;
+  }}
+  .tile.compact .pip:hover,
+  .tile.compact .fs:hover,
+  .tile.compact .loop:hover {{
+    opacity: 1;
+    transform: scale(1.2);
   }}
 
   .modal {{position:fixed;inset:0;background:rgba(0,0,0,0.96);display:none;align-items:center;justify-content:center;
@@ -295,7 +317,6 @@ def generate_html(batch_size=30):
   @keyframes spin {{from{{transform:rotate(0deg);}}to{{transform:rotate(360deg);}}}}
   @keyframes breathe {{0%{{transform:scale(1);}}50%{{transform:scale(1.15);}}100%{{transform:scale(1);}}}}
   #load-progress.complete {{animation:flash 1s ease-in-out 3;}}
-
 </style>
 </head>
 <body>
@@ -356,6 +377,11 @@ def generate_html(batch_size=30):
       currentIndex = -1,
       currentBatch = 0;
 
+  /* [FIX-1] 专门缓存「图片在 currentImages 中的索引」，供模态框左右切换使用，
+     避免切到 video/audio 时把非图片塞进 <img> 造成破图 */
+  let imageIndexList = [],
+      currentImagePos = -1;
+
   let scale = 1,
       translateX = 0,
       translateY = 0,
@@ -365,6 +391,25 @@ def generate_html(batch_size=30):
   const modalImg = document.getElementById("modal-img");
 
   function $(id){{ return document.getElementById(id); }}
+
+  /* ==========================================
+     核心新增：Tile 尺寸实时监控器
+     当 Tile 实际渲染宽度 < 150px 时，
+     自动添加 .compact 类，触发 CSS 紧凑模式
+     ========================================== */
+  const COMPACT_THRESHOLD = 150;
+  const tileSizeObserver = new ResizeObserver(entries => {{
+    for (const entry of entries) {{
+      const tile = entry.target;
+      if (!tile.classList.contains('tile')) continue;
+
+      if (entry.contentRect.width < COMPACT_THRESHOLD) {{
+        tile.classList.add('compact');
+      }} else {{
+        tile.classList.remove('compact');
+      }}
+    }}
+  }});
 
   document.addEventListener("DOMContentLoaded", () => {{
     fetch("groups.json")
@@ -381,6 +426,21 @@ def generate_html(batch_size=30):
             filterGroups();
           }}
         }});
+
+        // 监听 grid 容器，监控新增的 Tile 节点
+        const grid = document.getElementById('grid');
+        if (grid) {{
+          const gridObserver = new MutationObserver(mutations => {{
+            mutations.forEach(mutation => {{
+              mutation.addedNodes.forEach(node => {{
+                if (node.nodeType === 1 && node.classList && node.classList.contains('tile')) {{
+                  tileSizeObserver.observe(node);
+                }}
+              }});
+            }});
+          }});
+          gridObserver.observe(grid, {{ childList: true }});
+        }}
       }})
       .catch(err => console.error("加载 groups.json 出错:", err));
   }});
@@ -395,6 +455,8 @@ def generate_html(batch_size=30):
 
   function clearSearch() {{
     $("search-box").value = "";
+    /* [FIX-5] 清空搜索时同时清掉「搜索态临时展开」，恢复用户手动展开状态 */
+    searchExpanded = new Set();
     renderGroupedList(allGroups);
   }}
 
@@ -418,7 +480,14 @@ def generate_html(batch_size=30):
 
   const expandedSet = new Set();
 
+  /* [FIX-5] 搜索时用独立集合，避免污染用户的展开状态 */
+  let searchExpanded = new Set();
+
   function detectRoot(entries) {{
+    /* [FIX-4] 显式存在空字符串根键（""）时，它就是根目录本身。
+       必须放在最前面判断，否则下面所有分支都会漏掉它。 */
+    if (entries.includes("")) return "";
+
     const hasDataKey = entries.includes("data");
     const hasDataPrefix = entries.some(p => p.startsWith("data/"));
     if (hasDataKey || hasDataPrefix) return "data";
@@ -447,7 +516,8 @@ def generate_html(batch_size=30):
       }}
       if (common.length) return common.join("/");
     }}
-    return "";
+    /* [FIX-4] 找不到根时返回 null（而不是空串），与「根就是空串」区分开 */
+    return null;
   }}
 
   function buildTree(groups) {{
@@ -468,7 +538,8 @@ def generate_html(batch_size=30):
 
     for (const fullPath of entries) {{
       let relativePath = fullPath;
-      if (rootPrefix) {{
+      /* [FIX-4] 用 !== null 判断，允许 rootPrefix 为 "" 的合法根 */
+      if (rootPrefix !== null && rootPrefix !== undefined) {{
         if (fullPath === rootPrefix) {{
           rootFiles = {{ fullPath, count: (groups[fullPath] || []).length }};
           continue;
@@ -508,11 +579,12 @@ def generate_html(batch_size=30):
     for (const [seg, node] of nodeEntries) {{
       const li = document.createElement("li");
       li.className = "node";
-      li.dataset.path = node.relPath || "";
 
       const hasKids = node.children.size > 0;
       const key = node.relPath || "";
-      if (hasKids && expandedSet.has(key)) li.classList.add("open");
+      /* [FIX-5] 展开状态 = 用户手动展开 ∪ 本次搜索临时展开 */
+      const isOpen = expandedSet.has(key) || searchExpanded.has(key);
+      if (hasKids && isOpen) li.classList.add("open");
 
       const title = document.createElement("div");
       title.className = "group-title";
@@ -524,8 +596,13 @@ def generate_html(batch_size=30):
         title.appendChild(arrow);
         arrow.addEventListener("click", (e) => {{
           e.stopPropagation();
-          if (expandedSet.has(key)) expandedSet.delete(key);
-          else expandedSet.add(key);
+          /* [FIX-5] 收起时同时清掉搜索态展开，避免「点了不收」 */
+          if (expandedSet.has(key) || searchExpanded.has(key)) {{
+            expandedSet.delete(key);
+            searchExpanded.delete(key);
+          }} else {{
+            expandedSet.add(key);
+          }}
           li.classList.toggle("open");
         }});
       }}
@@ -546,9 +623,13 @@ def generate_html(batch_size=30):
           loadGallery(node.fullPath);
         }}
         if (hasKids) {{
-          const willOpen = !expandedSet.has(key);
-          if (willOpen) expandedSet.add(key);
-          else expandedSet.delete(key);
+          /* [FIX-5] 同时处理搜索态展开 */
+          if (expandedSet.has(key) || searchExpanded.has(key)) {{
+            expandedSet.delete(key);
+            searchExpanded.delete(key);
+          }} else {{
+            expandedSet.add(key);
+          }}
           li.classList.toggle("open");
         }}
       }};
@@ -573,10 +654,44 @@ def generate_html(batch_size=30):
 
     const normalizedQuery = query.trim().toLowerCase();
 
+    /* [FIX-5] 每次渲染都重置搜索态临时展开集合 */
+    searchExpanded = new Set();
+
+    // 建立文件索引，用于支持搜索文件名
+    const fileIndex = new Map();
+    if (normalizedQuery) {{
+      for (const [path, files] of Object.entries(groups)) {{
+        if (!files || files.length === 0) continue;
+        // 检查该路径下是否有文件名命中搜索词
+        // 默认只比对“卡片上实际显示的文字”，因此搜 webp/html/txt 不会整组点亮
+        const hasFileHit = files.some(f => {{
+          if (!f) return false;
+          const rawName = f.name || (f.file ? f.file.split('/').pop() : '') || '';
+          if (!rawName) return false;
+          const hitTarget = SEARCH_INCLUDE_EXTENSION ? rawName : getItemDisplayName(f);
+          return (hitTarget || '').toLowerCase().includes(normalizedQuery);
+        }});
+        if (hasFileHit) {{
+          fileIndex.set(path, true);
+        }}
+      }}
+    }}
+
     const selfHit = (node, seg) => {{
       const name = (node.displayName || seg || "").toLowerCase();
       const path = (node.relPath || "").toLowerCase();
-      return normalizedQuery && (name.includes(normalizedQuery) || path.includes(normalizedQuery));
+
+      // 1. 目录名或目录路径命中
+      if (normalizedQuery && (name.includes(normalizedQuery) || path.includes(normalizedQuery))) {{
+        return true;
+      }}
+
+      // 2. 该目录下的具体文件命中 (通过 fileIndex 检查)
+      if (normalizedQuery && node.fullPath && fileIndex.has(node.fullPath)) {{
+        return true;
+      }}
+
+      return false;
     }};
 
     function subtreeMatches(node, seg) {{
@@ -592,7 +707,8 @@ def generate_html(batch_size=30):
       const children = new Map();
       for (const [seg, child] of node.children) {{
         if (subtreeMatches(child, seg)) {{
-          if (normalizedQuery && child.relPath) expandedSet.add(child.relPath);
+          /* [FIX-5] 写入搜索态集合，不污染 expandedSet */
+          if (normalizedQuery && child.relPath) searchExpanded.add(child.relPath);
           children.set(seg, {{
             children: filterTree(child),
             fullPath: child.fullPath,
@@ -610,8 +726,21 @@ def generate_html(batch_size=30):
 
     const renderRootChildren = normalizedQuery ? filterTree({{ children: rootMap }}) : rootMap;
 
-    const showRootFiles = rootFiles && (!normalizedQuery ||
-      "根目录".includes(normalizedQuery) || rootFiles.fullPath.toLowerCase().includes(normalizedQuery));
+    // 根目录文件的搜索逻辑，支持搜索根目录下的文件名
+    let showRootFiles = false;
+    /* [FIX-13] 记录是否是「根目录名称本身命中」，用于决定是否高亮；
+       之前只要根下有任意文件命中就整段高亮，容易误导 */
+    let rootNameHit = false;
+    if (rootFiles) {{
+      if (!normalizedQuery) {{
+        showRootFiles = true;
+      }} else {{
+        rootNameHit = "根目录".includes(normalizedQuery) ||
+                      (rootFiles.fullPath || "").toLowerCase().includes(normalizedQuery);
+        const rootFileHit = fileIndex.has(rootFiles.fullPath);
+        showRootFiles = rootNameHit || rootFileHit;
+      }}
+    }}
 
     if (showRootFiles) {{
       const rootLi = document.createElement("li");
@@ -622,10 +751,13 @@ def generate_html(batch_size=30):
       rootSpan.className = "group-name";
       rootSpan.textContent = `根目录（${{rootFiles.count}} 项）`;
       rootSpan.style.marginLeft = "0";
-      if (normalizedQuery) {{
+
+      /* [FIX-13] 仅当「根目录」文字本身命中时才高亮 */
+      if (normalizedQuery && rootNameHit) {{
         rootSpan.style.color = "var(--accent)";
         rootSpan.style.fontWeight = "800";
       }}
+
       rootTitle.appendChild(rootSpan);
       rootTitle.onclick = () => loadGallery(rootFiles.fullPath);
       rootLi.appendChild(rootTitle);
@@ -640,7 +772,8 @@ def generate_html(batch_size=30):
     }}
   }}
 
-  const BATCH_SIZE = 30;
+  /* [FIX-12] 现在由 Python 参数 batch_size 注入 */
+  const BATCH_SIZE = {batch_size};
 
   let isLoading = false;
 
@@ -672,6 +805,13 @@ def generate_html(batch_size=30):
     currentBatch = 0;
     isLoading = false;
 
+    /* [FIX-1] 重建图片索引，供模态框左右切换使用 */
+    imageIndexList = [];
+    for (let i = 0; i < currentImages.length; i++) {{
+      if (currentImages[i] && currentImages[i].type === "image") imageIndexList.push(i);
+    }}
+    currentImagePos = -1;
+
     $("welcome").style.display = "none";
     $("gallery").style.display = "block";
     $("gallery-title").textContent = `相册：${{name}}（${{currentImages.length}} 项）`;
@@ -692,6 +832,8 @@ def generate_html(batch_size=30):
   }}
 
   function loadNextBatch() {{
+    /* 注意：本函数全程同步执行，isLoading 只是形式上的防重入标记，
+       同步循环下不会真正并发，可安全保留 */
     if (isLoading) return;
     if (currentBatch * BATCH_SIZE >= currentImages.length) return;
 
@@ -718,9 +860,67 @@ def generate_html(batch_size=30):
     isLoading = false;
   }}
 
+  // ==========================================
+  // 扩展名总开关：true = 显示扩展名，false = 隐藏扩展名
+  // 图片 / 视频 / 音频 / html / pdf / txt / md 全部受它控制
+  // ==========================================
+  const SHOW_EXTENSION = false;
+
+  // ==========================================
+  // 搜索是否也匹配扩展名：
+  //   false = 只搜卡片上实际显示的文字（推荐，搜 webp/html/txt 不再命中）
+  //   true  = 连同原始扩展名一起匹配（按类型筛文件时有用）
+  // ==========================================
+  const SEARCH_INCLUDE_EXTENSION = false;
+
+  /* [FIX-6] 去掉最后一层扩展名（图片、视频、音频通用）
+     改进：只有当「后缀是 1~5 位字母数字且至少含一个字母」时才视为扩展名，
+     避免 v1.2 / 会议纪要.2024 / note. 这类名字被误截 */
+  function stripExt(name) {{
+    if (SHOW_EXTENSION) return name;
+    if (typeof name !== "string") return "";
+    const i = name.lastIndexOf(".");
+    if (i <= 0 || i === name.length - 1) return name;
+    const ext = name.slice(i + 1);
+    if (!/^[A-Za-z0-9]{{1,5}}$/.test(ext)) return name;
+    if (!/[A-Za-z]/.test(ext)) return name;
+    return name.slice(0, i);
+  }}
+
   function stripExtension(name, ext) {{
+      if (SHOW_EXTENSION) return name;
       const regex = new RegExp("\\." + ext + "$", "i");
       return name.replace(regex, "");
+  }}
+
+  /* [FIX-8] 文本类可能带多层后缀（a.txt.log），一次去掉所有已知文本后缀 */
+  function stripTextExt(name) {{
+    if (SHOW_EXTENSION) return name;
+    if (typeof name !== "string") return "";
+    return name.replace(/(\.(?:txt|log))+$/i, "");
+  }}
+
+  // 取与卡片底部文字完全一致的字符串（供搜索使用）
+  function getItemDisplayName(item) {{
+    if (!item) return "";
+    const raw = item.name || (item.file ? item.file.split("/").pop() : "");
+    if (!raw) return "";
+    switch (item.type) {{
+      case "html":     return stripExtension(raw, "html");
+      case "pdf":      return stripExtension(raw, "pdf");
+      case "markdown": return stripExtension(raw, "md");
+      /* [FIX-8] 与 renderTextTile 保持一致 */
+      case "text":     return stripTextExt(raw);
+      default:         return stripExt(raw);
+    }}
+  }}
+
+  /* [FIX-7] 安全地把 URL 写入背景图，避免文件名里的引号/括号破坏样式 */
+  function setBackgroundImage(el, url) {{
+    el.style.backgroundImage = `url(${{JSON.stringify(url || "")}})`;
+    el.style.backgroundSize = "cover";
+    el.style.backgroundPosition = "center";
+    el.style.backgroundRepeat = "no-repeat";
   }}
 
   function renderHtmlTile(item, idx) {{
@@ -735,11 +935,12 @@ def generate_html(batch_size=30):
     const bg = document.createElement("div");
     bg.style.cssText = `
       position:absolute;inset:0;
-      background:url("${{bgUrl}}") center/cover no-repeat;
       border-radius:8px;
       filter:blur(2px) brightness(0.78);
       transition:filter .4s;
     `;
+    /* [FIX-7] 背景图改用带转义的方式设置 */
+    setBackgroundImage(bg, bgUrl);
     wrapper.appendChild(bg);
 
     const overlay = document.createElement("div");
@@ -783,11 +984,11 @@ def generate_html(batch_size=30):
     const bg = document.createElement("div");
     bg.style.cssText = `
       position:absolute;inset:0;
-      background:url("${{bgUrl}}") center/cover no-repeat;
       border-radius:8px;
       filter:blur(2px) brightness(0.78);
       transition:filter .4s;
     `;
+    setBackgroundImage(bg, bgUrl);
     wrapper.appendChild(bg);
 
     const overlay = document.createElement("div");
@@ -831,11 +1032,11 @@ def generate_html(batch_size=30):
     const bg = document.createElement("div");
     bg.style.cssText = `
       position:absolute;inset:0;
-      background:url("${{bgUrl}}") center/cover no-repeat;
       border-radius:8px;
       filter:blur(2px) brightness(0.78);
       transition:filter .4s;
     `;
+    setBackgroundImage(bg, bgUrl);
     wrapper.appendChild(bg);
 
     const overlay = document.createElement("div");
@@ -859,7 +1060,8 @@ def generate_html(batch_size=30):
     filename.className = "filename";
     const span = document.createElement("span");
     const rawName = item.name || item.file.split("/").pop();
-    const displayName = stripExtension(stripExtension(rawName, "txt"), "log");
+    /* [FIX-8] 多层文本后缀一次去干净（note.txt.log -> note） */
+    const displayName = stripTextExt(rawName);
     span.textContent = displayName;
     filename.appendChild(span);
     wrapper.appendChild(filename);
@@ -881,11 +1083,11 @@ def generate_html(batch_size=30):
     const bg = document.createElement("div");
     bg.style.cssText = `
       position:absolute;inset:0;
-      background:url("${{bgUrl}}") center/cover no-repeat;
       border-radius:8px;
       filter:blur(2px) brightness(0.78);
       transition:filter .4s;
     `;
+    setBackgroundImage(bg, bgUrl);
     wrapper.appendChild(bg);
 
     const overlay = document.createElement("div");
@@ -947,21 +1149,29 @@ def generate_html(batch_size=30):
     filenameObserver.unobserve(container);
   }}
 
-  function deleteTile(tile) {{
-    const filename = tile.querySelector(".filename");
-    if (filename) removeFilenameEffect(filename);
-    tile.remove();
-  }}
-
   function clearGrid() {{
     const grid = document.getElementById("grid");
+    if (!grid) return;
+
+    /* [FIX-10] 切相册时先把正在播放的媒体停掉并清空引用，
+       否则 currentPlaying 会指向已脱离 DOM 的节点，造成状态脏 */
+    if (currentPlaying) {{
+      const m = currentPlaying.querySelector("video, audio");
+      if (m && !m.paused) {{
+        try {{ m.pause(); }} catch (_) {{}}
+      }}
+    }}
+    currentPlaying = null;
+
     const tiles = grid.querySelectorAll(".tile");
 
     tiles.forEach(tile => {{
       const filename = tile.querySelector(".filename");
       if (filename) removeFilenameEffect(filename);
+      tileSizeObserver.unobserve(tile);
       tile.remove();
     }});
+    grid.innerHTML = "";
   }}
 
   document.addEventListener("click", e => {{
@@ -981,7 +1191,18 @@ def generate_html(batch_size=30):
     tile.className = "tile";
     tile.dataset.idx = idx;
 
-    const getDisplayName = (item) => item.name || item.file.split("/").pop();
+    if (!item || !item.file) {{
+      const div = document.createElement("div");
+      div.className = "tile-fallback";
+      div.textContent = (item && item.type) || "unknown";
+      tile.appendChild(div);
+      return tile;
+    }}
+
+    const getDisplayName = (it) => {{
+      const raw = it.name || (it.file ? it.file.split("/").pop() : "") || "";
+      return stripExt(raw);
+    }};
 
     const createFilename = (name) => {{
       const filename = document.createElement("div");
@@ -994,7 +1215,6 @@ def generate_html(batch_size=30):
     }};
 
     if (item.type === "image") {{
-      // ✅ 修复：图片也用 1:1 的 wrapper，保证与视频/PDF/HTML 等 tile 高度一致
       const wrapper = document.createElement("div");
       wrapper.className = "image-wrapper";
       wrapper.tabIndex = 0;
@@ -1007,7 +1227,6 @@ def generate_html(batch_size=30):
       img.alt = getDisplayName(item);
       wrapper.appendChild(img);
 
-      // ✅ 图片文件名也叠加在预览区底部，风格与其它文件一致
       const filename = createFilename(getDisplayName(item));
       wrapper.appendChild(filename);
 
@@ -1024,7 +1243,11 @@ def generate_html(batch_size=30):
       if (item.type === "audio") {{
         const thumb = document.createElement("div");
         thumb.className = "thumb";
-        thumb.style.cssText = `position:absolute;inset:0;background:url("${{item.poster || "./icons/audio_demo.png"}}") center/cover no-repeat;border-radius:8px;`;
+        /* [FIX-7] 拆分 cssText，避免 URL 拼进 url("...") 时未转义 */
+        thumb.style.position = "absolute";
+        thumb.style.inset = "0";
+        thumb.style.borderRadius = "8px";
+        setBackgroundImage(thumb, item.poster || "./icons/audio_demo.png");
         wrapper.appendChild(thumb);
 
         const audioOverlay = document.createElement("div");
@@ -1059,15 +1282,8 @@ def generate_html(batch_size=30):
       wrapper.appendChild(player);
       wrapper.appendChild(createFilename(getDisplayName(item)));
 
-      const overlayEl = wrapper.querySelector(".overlay");
-      if (overlayEl) {{
-        const toggleOverlay = () => {{
-          overlayEl.style.opacity = wrapper.classList.contains("playing") ? "0" : "";
-        }};
-        const observer = new MutationObserver(toggleOverlay);
-        observer.observe(wrapper, {{ attributes: true, attributeFilter: ["class"] }});
-        toggleOverlay();
-      }}
+    /* 注：.playing .overlay 的 opacity:0 !important 已由 CSS 覆盖，
+       原先的 MutationObserver + 内联 opacity 属于冗余逻辑，已移除 */
 
       tile.appendChild(wrapper);
       return tile;
@@ -1101,8 +1317,11 @@ def generate_html(batch_size=30):
       if (otherMedia && !otherMedia.paused) otherMedia.pause();
       const otherBtn = currentPlaying.querySelector(".play");
       if (otherBtn) {{
-        otherBtn.querySelector(".play-icon").style.display = "block";
-        otherBtn.querySelector(".pause-icon").style.display = "none";
+        const pi = otherBtn.querySelector(".play-icon");
+        const qi = otherBtn.querySelector(".pause-icon");
+        if (pi) pi.style.display = "block";
+        if (qi) qi.style.display = "none";
+        otherBtn.title = "播放";
       }}
       if (otherMedia?.tagName === "VIDEO") resetCover(otherMedia);
     }}
@@ -1137,6 +1356,7 @@ def generate_html(batch_size=30):
       </div>`;
 
     const playBtn   = player.querySelector(".play");
+    playBtn.title = "播放";
     const playIcon  = player.querySelector(".play-icon");
     const pauseIcon = player.querySelector(".pause-icon");
     const progress  = player.querySelector(".progress");
@@ -1147,22 +1367,27 @@ def generate_html(batch_size=30):
       stopOtherPlayers(wrapper);
 
       if (media.paused) {{
-        media.play().catch(err => {{
-          console.error("⚠ 播放失败：", err, media.src);
+        const playPromise = media.play();
+        if (playPromise && playPromise.catch) {{
+          playPromise.catch(err => {{
+            console.error("⚠ 播放失败：", err, media.src);
 
-          if (currentPlaying === wrapper) {{
-            wrapper.classList.remove("playing");
-            playIcon.style.display = "block";
-            pauseIcon.style.display = "none";
-            currentPlaying = null;
+            if (currentPlaying === wrapper) {{
+              wrapper.classList.remove("playing");
+              playIcon.style.display = "block";
+              pauseIcon.style.display = "none";
+              playBtn.title = "播放";
+              currentPlaying = null;
 
-            if (media.tagName === "VIDEO") resetCover(media);
-          }}
-        }});
+              if (media.tagName === "VIDEO") resetCover(media);
+            }}
+          }});
+        }}
 
         wrapper.classList.add("playing");
         playIcon.style.display  = "none";
         pauseIcon.style.display = "block";
+        playBtn.title = "暂停";
         currentPlaying = wrapper;
 
         if (media.tagName === "VIDEO") {{
@@ -1174,6 +1399,7 @@ def generate_html(batch_size=30):
         wrapper.classList.remove("playing");
         playIcon.style.display  = "block";
         pauseIcon.style.display = "none";
+        playBtn.title = "播放";
         currentPlaying = null;
         if (media.tagName === "VIDEO") resetCover(media);
       }}
@@ -1188,13 +1414,22 @@ def generate_html(batch_size=30):
       }});
     }}
 
+    let isSeeking = false;
+
+    progress.addEventListener("pointerdown", () => {{ isSeeking = true; }});
+    progress.addEventListener("pointerup",   () => {{ isSeeking = false; }});
+    progress.addEventListener("pointercancel", () => {{ isSeeking = false; }});
+    progress.addEventListener("change", () => {{ isSeeking = false; }});
+
     media.addEventListener("timeupdate", () => {{
+      if (isSeeking) return;
       const p = media.duration ? (media.currentTime / media.duration) * 100 : 0;
       progress.value = p;
       timeLabel.textContent = formatTime(media.currentTime) + " / " + formatTime(media.duration);
     }});
 
     progress.addEventListener("input", () => {{
+      isSeeking = true;
       const p = progress.value;
       if (!isNaN(media.duration) && media.duration > 0) {{
         media.currentTime = (p / 100) * media.duration;
@@ -1205,17 +1440,25 @@ def generate_html(batch_size=30):
       wrapper.classList.remove("playing");
       playIcon.style.display  = "block";
       pauseIcon.style.display = "none";
+      playBtn.title = "播放";
       currentPlaying = null;
       if (media.tagName === "VIDEO") resetCover(media);
     }});
 
     if (type === "video") {{
+      /* [FIX-9] 全屏/画中画：浏览器不支持或用户手势不足时捕获异常，避免 unhandled rejection */
       player.querySelector(".pip")?.addEventListener("click", () => {{
-        if (document.pictureInPictureEnabled && media.requestPictureInPicture) {{
-          media.requestPictureInPicture();
+        if (document.pictureInPictureEnabled && typeof media.requestPictureInPicture === "function") {{
+          const p = media.requestPictureInPicture();
+          if (p && p.catch) p.catch(() => {{}});
         }}
       }});
-      player.querySelector(".fs")?.addEventListener("click", () => media.requestFullscreen());
+      player.querySelector(".fs")?.addEventListener("click", () => {{
+        if (typeof media.requestFullscreen === "function") {{
+          const p = media.requestFullscreen();
+          if (p && p.catch) p.catch(() => {{}});
+        }}
+      }});
       media.addEventListener("leavepictureinpicture", () => resetCover(media));
     }}
 
@@ -1230,9 +1473,11 @@ def generate_html(batch_size=30):
     return `${{m}}:${{s.toString().padStart(2,"0")}}`;
   }}
 
+  /* [FIX-3] 变换顺序改为 translate → scale → rotate，
+     这样拖动位移是真实的屏幕像素，不会再被 scale 二次放大 */
   function updateTransform() {{
     modalImg.style.transform =
-      `rotate(${{rotation}}deg) scale(${{scale}}) translate(${{translateX}}px, ${{translateY}}px)`;
+      `translate(${{translateX}}px, ${{translateY}}px) scale(${{scale}}) rotate(${{rotation}}deg)`;
   }}
 
   modalImg.addEventListener("wheel", e => {{
@@ -1286,34 +1531,54 @@ def generate_html(batch_size=30):
   modalImg.addEventListener("dblclick", resetTransform);
 
   function openModal(i) {{
+    /* [FIX-1] 只对图片打开模态框，杜绝把视频塞进 <img> */
+    if (!currentImages[i] || currentImages[i].type !== "image") return;
+
     currentIndex = i;
+    currentImagePos = imageIndexList.indexOf(i);
+
     modalImg.src = currentImages[i].file;
     $("modal").classList.add("open");
-    $("modal-counter").textContent = currentImages.length > 1 ? `${{i + 1}} / ${{currentImages.length}}` : "";
+    document.body.style.overflow = "hidden";
+
+    /* [FIX-1] 计数按「图片序列」而不是整个相册，避免显示 3/50 这种误导 */
+    $("modal-counter").textContent = imageIndexList.length > 1
+      ? `${{currentImagePos + 1}} / ${{imageIndexList.length}}`
+      : "";
+
+    /* [FIX-2] 切图时重置缩放与位移，避免上一张的放大/偏移带到下一张 */
     rotation = 0;
+    scale = 1;
+    translateX = 0;
+    translateY = 0;
+    modalImg.style.cursor = "default";
     updateTransform();
   }}
 
   function resetTransform() {{
     scale = 1; translateX = 0; translateY = 0; rotation = 0;
+    modalImg.style.cursor = "default";
     updateTransform();
   }}
 
   function closeModal(e) {{
     if (e) e.stopPropagation();
-    if (!e || e.target.id === "modal" || e.target.classList.contains("modal-close")) {{
+    if (!e || e.target.id === "modal" || (e.target.classList && e.target.classList.contains("modal-close"))) {{
       $("modal").classList.remove("open");
-      modalImg.src = "";
+      /* [FIX-11] 用 removeAttribute 而不是 src=""，避免额外发一次页面请求 */
+      modalImg.removeAttribute("src");
       resetTransform();
+      document.body.style.overflow = "";
     }}
   }}
 
   function changeImage(e, step) {{
     e.stopPropagation();
-    let i = currentIndex + step;
-    if (i >= 0 && i < currentImages.length) {{
-      currentIndex = i;
-      openModal(i);
+    /* [FIX-1] 只在图片序列内移动，不再按整个相册索引瞎走 */
+    if (!imageIndexList.length) return;
+    const pos = currentImagePos + step;
+    if (pos >= 0 && pos < imageIndexList.length) {{
+      openModal(imageIndexList[pos]);
     }}
   }}
   function prevImage(e) {{ changeImage(e, -1); }}
