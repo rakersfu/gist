@@ -24,23 +24,6 @@ def generate_html(batch_size=30):
 <link rel="shortcut icon" href="./icons/favicon.ico" type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  /* ==========================================================
-     [方案A] 移除 Tailwind，内联最小 reset
-     ----------------------------------------------------------
-     1) 已删除 <link rel="stylesheet" href="./static/tailwind.css">
-     2) 本段替代 Tailwind Preflight，只保留本页真正依赖的规则
-     3) 刻意不引入 @layer：老浏览器不支持时整块样式会被丢弃，
-        而 box-sizing 一旦丢失，.preview-box / .image-wrapper /
-        .video-wrapper 的 1:1 会立刻塌掉。
-     4) 靠「特异性最低 + 位置最前」保证可覆盖：
-        * / ::before / ::after  → 特异性 0
-        h1 / p / button / input → 特异性 0,0,1
-        后续 .tile / .custom-controls button → 0,1,0 以上
-        后者永远胜出，与书写顺序无关。
-     5) 全局 button padding:10px 16px 仍在其后生效；
-        控制条按钮由 .custom-controls button{padding:0} 按特异性胜出，
-        [FIX-PLAY] 的修复继续有效。
-     ========================================================== */
   *, ::before, ::after {{
     box-sizing: border-box;
     border-width: 0;
@@ -99,9 +82,11 @@ def generate_html(batch_size=30):
   summary {{ display: list-item; }}
   [hidden] {{ display: none; }}
 
-  /* ==========================================================
-     以下为原有规则，全部保持「无层 + 原顺序」，一行未改
-     ========================================================== */
+  /* [FIX] 2026-12-08 reset 把标题字号/字重归零，这里补回设计意图 */
+  h1, h2, h3, h4, h5, h6 {{ font-weight: 700; }}
+  #welcome h1 {{ font-size: 1.9rem; margin: 0 0 12px; }}
+
+  /* ===以下为原有规则，全部保持「无层 + 原顺序」，一行未改=== */
   :root {{ --tile-size: 160px; }}
   [data-theme="light"] {{ --bg:#ffffff; --text:#111827; --muted-bg:#f3f4f6; --accent:#3b82f6; }}
   [data-theme="dark"]   {{ --bg:#0b0f1a; --text:#e5e7eb; --muted-bg:#1f2937; --accent:#60a5fa; }}
@@ -192,13 +177,10 @@ def generate_html(batch_size=30):
   }}
   .video-wrapper video {{width:100%;height:100%;object-fit:cover;transition:object-fit .3s ease, background .3s ease;}}
   .playing video {{ object-fit:contain; }}
-  :fullscreen video {{
-    width:100%;
-    height:100%;
-    object-fit:contain;
-    background:black;
-    display:block;
-    margin:0 auto;
+  :fullscreen video,
+  video:fullscreen {{
+    width: 100%; height: 100%; object-fit: contain;
+    background: black; display: block; margin: 0 auto;
   }}
   .audio-wrapper audio {{display:none;}}
   .audio-wrapper .thumb {{font-size:48px;color:var(--accent);}}
@@ -233,15 +215,7 @@ def generate_html(batch_size=30):
     box-shadow:0 0 12px rgba(255,255,255,0.5);
   }}
 
-  /* ==========================================
-     极致紧凑模式 (Compact Mode) - 修正版
-     当 Tile 宽度小于 150px 时激活
-     策略：
-     1. 隐藏时间标签 .time
-     2. 隐藏进度条 .progress (省出空间给按钮)
-     3. 保留并缩小 .pip, .fs, .loop
-     4. 确保 .play 按钮可见且不被压缩
-     ========================================== */
+  /* ====== 极致紧凑模式 (Compact Mode) - 修正版======= */
   .tile.compact .time {{ display: none !important; }}
   .tile.compact .progress {{ display: none !important; }}
 
@@ -400,17 +374,7 @@ def generate_html(batch_size=30):
   @keyframes breathe {{0%{{transform:scale(1);}}50%{{transform:scale(1.15);}}100%{{transform:scale(1);}}}}
   #load-progress.complete {{animation:flash 1s ease-in-out 3;}}
 
-  /* ==========================================================
-     [FIX-PLAY] 播放按钮不可见修复
-     背景：全局 button{padding:10px 16px} 会让控制条按钮膨胀，
-     在 ~146px 宽的 1:1 预览框里被迫换行成 5~6 行，
-     总高超出容器；.custom-player 为 bottom:28px 定位、向上生长，
-     顶部（播放键/进度条）被 .video-wrapper 的 overflow:hidden 裁掉。
-     修法：把控制条内按钮的内边距归零，复原尺寸。
-     说明：本段为无层规则，特异性 0,1,1 > 全局 button 的 0,0,1，
-     因此不依赖书写位置即可胜出；上方 reset 位于最前且特异性最低，
-     不会再与这里产生顺序竞争。
-     ========================================================== */
+  /* ==== [FIX-PLAY] 播放按钮不可见修复==== */
   .custom-controls {{ gap: 6px; }}
   .custom-controls > div {{ display: flex; align-items: center; gap: 2px; }}
   .custom-controls button {{
@@ -474,7 +438,7 @@ def generate_html(batch_size=30):
     <button class="modal-nav modal-prev" onclick="prevImage(event)"></button>
     <button class="modal-nav modal-next" onclick="nextImage(event)"></button>
     <div class="modal-counter" id="modal-counter"></div>
-    <img id="modal-img" src="" alt="">
+    <img id="modal-img" alt>
   </div>
 </div>
 
