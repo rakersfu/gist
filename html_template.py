@@ -116,14 +116,20 @@ def generate_html(batch_size=30):
   }}
   .video-wrapper video {{width:100%;height:100%;object-fit:cover;transition:object-fit .3s ease, background .3s ease;}}
   .playing video {{ object-fit:contain; }}
-  :fullscreen video {{
+  /* 修复1208-全屏元素内部的video,死代码替换 */
+  :fullscreen video,
+  video:fullscreen {{
+    width: 100%; height: 100%; object-fit: contain;
+    background: black; display: block; margin: 0 auto;
+  }}
+  /* :fullscreen video {{
     width:100%;
     height:100%;
     object-fit:contain;
     background:black;
     display:block;
     margin:0 auto;
-  }}
+  }} */
   .audio-wrapper audio {{display:none;}}
   .audio-wrapper .thumb {{font-size:48px;color:var(--accent);}}
 
@@ -397,6 +403,7 @@ def generate_html(batch_size=30):
     <button class="modal-nav modal-prev" onclick="prevImage(event)"></button>
     <button class="modal-nav modal-next" onclick="nextImage(event)"></button>
     <div class="modal-counter" id="modal-counter"></div>
+    /* 修复1208-多出一条 document 请求 */
     /* <img id="modal-img" src="" alt=""> */
     <img id="modal-img" alt>
   </div>
