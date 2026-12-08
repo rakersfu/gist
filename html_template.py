@@ -18,7 +18,6 @@ def generate_html(batch_size=30):
 <link rel="icon" href="./icons/favicon.ico" type="image/x-icon">
 <link rel="shortcut icon" href="./icons/favicon.ico" type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <style>
   /* ========== 本地静态 Preflight（替代 cdn.tailwindcss.com）==========
      来源：Tailwind v3.4.17 base 层，已把 theme() 展开为默认值
