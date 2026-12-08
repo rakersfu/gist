@@ -119,6 +119,14 @@ def generate_html(batch_size=30):
   }}
 
   .overlay {{ position:absolute; inset:0; background:rgba(0,0,0,0.28); border-radius:8px; }}
+  .overlay svg {{
+    position:absolute; top:8px; left:8px;
+    width:min(56px,42%) !important;
+    height:auto !important;
+    color:#fff !important;
+    opacity:.95;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.65));
+  }}
 
   .video-wrapper,.audio-wrapper {{
     position:relative;width:100%;background:#000;border-radius:8px;overflow:hidden;
