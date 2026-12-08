@@ -1,40 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-generate_mvp_md_v10.py（修订版）
-
-────────────────────────────────────────────────────────────
-本次修订内容
-────────────────────────────────────────────────────────────
-1. [BUGFIX · 核心] 消除 .webp 派生文件对 processed 的抢占
-   - 预先计算本目录中"存在位图源文件"的 stem 集合 src_stems
-   - 若 xxx.webp 命中 src_stems，则直接跳过，交由源图分支统一负责
-     mtime 校验 / 重新转码 / 缩略图登记
-   修复现象：Path.iterdir() 的枚举顺序由文件系统决定（ext4 为 hash 序）。
-   当 a.webp 先于 a.jpg 被枚举时，.webp 分支会抢先 processed.add("a")，
-   随后 a.jpg 命中通用 `if name.lower() in processed: continue` 被整体丢弃
-   ——既不登记 webp 转码任务，也不刷新 mtime。结果是源图后续修改
-   永远不会反映到 a.webp，且全程无任何日志，属静默失效。
-
-2. [可诊断性] ensure_*_task 返回 (path, status)，status ∈ {created, skipped, failed}
-   任务结束后汇总打印"新生成 / 已是最新跳过 / 失败"三项计数，
-   便于从 INFO 日志直接判断增量逻辑是否按预期工作。
-
-3. [加固] Markdown 封面查找：
-   - 复用目录列举结果，零额外 stat
-   - 大小写不敏感（Linux 下原先找不到 .JPG）
-   - 按扩展名优先级选取，不再受 set 遍历顺序影响
-
-4. [加固] is_excluded_path 改为基于 root 的相对路径判断，
-   避免扫描根位于名为 assets / icons 等父目录下时整树被误排除。
-
-5. [加固] 原子写前确保父目录存在；HTML 压缩率计算增加除零保护。
-
-6. [清理] 移除未使用的 save_kwargs 死代码；标注 --batch 为兼容保留参数。
-
-────────────────────────────────────────────────────────────
-未改变的行为（有意保留）
-────────────────────────────────────────────────────────────
+generate_html.py
 - 扫描根目录自身（entry == "."）仍被跳过，根下第一层文件不入相册
 - 同名不同扩展（如 a.jpg 与 a.mp3）仍只保留先扫到的一个
 - ENABLE_MINIFY 仍默认开启，--minify 为幂等追加开关
@@ -65,7 +32,7 @@ except Exception:
 # 默认配置
 DEFAULT_BATCH_SIZE = 30
 EXCLUDE_DIRS = {
-    "__pycache__", ".git", ".vscode", "icons", ".idea",
+    "__pycache__", ".git", ".vscode", "icons", ".idea", "static",
     "node_modules", "assets", ".venv", "thumbnails",
 }
 ENABLE_MINIFY = True  # 默认开启；--minify 为幂等追加开关
