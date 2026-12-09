@@ -1329,12 +1329,25 @@ def generate_html(batch_size=30):
         wrapper.appendChild(videoOverlay);
       }}
 
-      const media = document.createElement(item.type);
+      /* const media = document.createElement(item.type);
       media.src = item.file;
       media.preload = item.type === "video" ? "metadata" : "none";
       if (item.type === "video") {{
         media.poster = item.poster || "./icons/video_demo.png";
         media.controls = false;
+      }} */
+
+      /* 边缓存边播放替换部分代码，已注释掉上面的类似代码 */
+      const media = document.createElement(item.type);
+      if (item.type === "video") {{
+        media.preload = "none";
+        media.poster = item.poster || "./icons/video_demo.png";
+        media.controls = false;
+        media.dataset.file = item.file;
+        media.dataset.loaded = "false";
+      }} else {{
+        media.preload = "none";
+        media.src = item.file;
       }}
 
       const player = createPlayer(item.type, media, wrapper);
