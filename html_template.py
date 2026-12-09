@@ -1,11 +1,3 @@
-# html_template_mvp.py —— 2026 物理极限美学（统一 1:1 预览框 + 图片文件名同风格 + 极致紧凑模式）
-# [FIX] 2026-12 修复：模态框跨类型切换 / 缩放残留 / 根目录空键 / 搜索态展开污染 /
-#       去扩展名误截 / 背景 URL 转义 / 文本多层后缀 / Promise 未捕获 / 切相册停播 / batch_size 参数失效
-# [FIX] 2026-12-08 移除 Tailwind 依赖：删除 ./static/tailwind.css，
-#       改为内联最小 reset（Preflight 等价集）。reset 采用「特异性最低 + 位置最前」，
-#       任何类规则均可自然覆盖，不依赖书写顺序，也不需要浏览器支持 @layer。
-#       控制条按钮 padding 归零由 .custom-controls button 按特异性胜出，
-#       [FIX-PLAY] 记录的修复保持有效。
 import json
 
 
@@ -464,11 +456,7 @@ def generate_html(batch_size=30):
 
   function $(id){{ return document.getElementById(id); }}
 
-  /* ==========================================
-     核心新增：Tile 尺寸实时监控器
-     当 Tile 实际渲染宽度 < 150px 时，
-     自动添加 .compact 类，触发 CSS 紧凑模式
-     ========================================== */
+  /* =======Tile 尺寸实时监控器====== */
   const COMPACT_THRESHOLD = 150;
   const tileSizeObserver = new ResizeObserver(entries => {{
     for (const entry of entries) {{
