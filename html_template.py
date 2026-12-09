@@ -1491,26 +1491,22 @@ def generate_html(batch_size=30):
       stopOtherPlayers(wrapper);
     
       if (media.paused) {{
-        if (media.dataset && media.dataset.loaded !== "true") {{
+        if (media.tagName === "VIDEO" && media.dataset.loaded !== "true") {{
           media.src = media.dataset.file;
-          media.dataset.loaded = "true";
-        }}
-        if (media.tagName === "VIDEO") {{
           media.preload = "auto";
+          media.dataset.loaded = "true";
         }}
     
         const playPromise = media.play();
         if (playPromise && playPromise.catch) {{
           playPromise.catch(err => {{
             console.error("⚠ 播放失败：", err, media.src);
-    
             if (currentPlaying === wrapper) {{
               wrapper.classList.remove("playing");
               playIcon.style.display = "block";
               pauseIcon.style.display = "none";
               playBtn.title = "播放";
               currentPlaying = null;
-    
               if (media.tagName === "VIDEO") resetCover(media);
             }}
           }});
