@@ -1478,6 +1478,7 @@ def generate_html(batch_size=30):
       }}
     }}; */
 
+    /* 边缓存边播放替换部分代码，已注释掉上面的类似代码 */
     const togglePlay = () => {{
       stopOtherPlayers(wrapper);
     
