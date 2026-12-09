@@ -1436,7 +1436,7 @@ def generate_html(batch_size=30):
     const timeLabel = player.querySelector(".time");
     const loopBtn   = player.querySelector(".loop");
 
-    const togglePlay = () => {{
+    /* const togglePlay = () => {{
       stopOtherPlayers(wrapper);
 
       if (media.paused) {{
@@ -1476,7 +1476,54 @@ def generate_html(batch_size=30):
         currentPlaying = null;
         if (media.tagName === "VIDEO") resetCover(media);
       }}
+    }}; */
+
+    const togglePlay = () => {{
+      stopOtherPlayers(wrapper);
+    
+      if (media.paused) {{
+        if (media.tagName === "VIDEO" && media.dataset.loaded !== "true") {{
+          media.src = media.dataset.file;
+          media.preload = "auto";
+          media.dataset.loaded = "true";
+        }}
+    
+        const playPromise = media.play();
+        if (playPromise && playPromise.catch) {{
+          playPromise.catch(err => {{
+            console.error("⚠ 播放失败：", err, media.src);
+            if (currentPlaying === wrapper) {{
+              wrapper.classList.remove("playing");
+              playIcon.style.display = "block";
+              pauseIcon.style.display = "none";
+              playBtn.title = "播放";
+              currentPlaying = null;
+              if (media.tagName === "VIDEO") resetCover(media);
+            }}
+          }});
+        }}
+    
+        wrapper.classList.add("playing");
+        playIcon.style.display  = "none";
+        pauseIcon.style.display = "block";
+        playBtn.title = "暂停";
+        currentPlaying = wrapper;
+    
+        if (media.tagName === "VIDEO") {{
+          media.style.objectFit = "contain";
+          media.style.background = "#000";
+        }}
+      }} else {{
+        media.pause();
+        wrapper.classList.remove("playing");
+        playIcon.style.display  = "block";
+        pauseIcon.style.display = "none";
+        playBtn.title = "播放";
+        currentPlaying = null;
+        if (media.tagName === "VIDEO") resetCover(media);
+      }}
     }};
+
     playBtn.onclick = togglePlay;
 
     if (loopBtn) {{
