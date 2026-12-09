@@ -1355,8 +1355,16 @@ def generate_html(batch_size=30):
       wrapper.appendChild(player);
       wrapper.appendChild(createFilename(getDisplayName(item)));
 
-    /* 注：.playing .overlay 的 opacity:0 !important 已由 CSS 覆盖，
-       原先的 MutationObserver + 内联 opacity 属于冗余逻辑，已移除 */
+      /* 如果你的页面视频很多、带宽敏感，可以保留；如果想最省资源，可以删掉下面这段。 */
+      if (item.type === "video") {{
+        wrapper.addEventListener("mouseenter", () => {{
+          if (media.dataset.loaded !== "true") {{
+            media.src = media.dataset.file;
+            media.preload = "metadata";
+            media.dataset.loaded = "true";
+          }}
+        }});
+      }}
 
       tile.appendChild(wrapper);
       return tile;
