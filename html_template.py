@@ -547,51 +547,37 @@ def generate_html(batch_size=30):
     /* [FIX-4] 显式存在空字符串根键（""）时，它就是根目录本身。
        必须放在最前面判断，否则下面所有分支都会漏掉它。 */
     if (entries.includes("")) return "";
-
-    /* [ENHANCE] 移除硬编码的 data 判断，直接计算最小公共前缀。
-       这样可以完美支持 data 和 media 平级的情况。 */
-    
-    const segLists = entries.map(p => p.split("/"));
-    if (segLists.length === 0) return null;
-    if (segLists.length === 1) {{
-       // 只有一个路径时，如果它有层级（如 "a/b"），根通常是空（不剥掉）
-       // 如果它只是 "a"，根是 "a"（剥掉它，让 a 下的内容变成根目录内容）
-       // 这里为了保持行为一致：如果只有 "data"，根是 "data"；如果只有 "data/sub"，根是 ""
-       if (segLists[0].length > 1) return ""; 
-       return segLists[0][0];
-    }}
-
-    // 初始化公共前缀为第一个路径的所有段
-    let common = segLists[0].slice();
-    
-    for (let i = 1; i < segLists.length; i++) {{
-      const segs = segLists[i];
-      let j = 0;
-      // 比较每一段
-      while (j < common.length && j < segs.length && common[j] === segs[j]) {{
-        j++;
+  
+    const hasDataKey = entries.includes("data");
+    const hasDataPrefix = entries.some(p => p.startsWith("data/"));
+    if (hasDataKey || hasDataPrefix) return "data";
+  
+    const candidates = entries.filter(path =>
+      !path.includes("/") &&
+      entries.some(other => other.startsWith(`${{path}}/`))
+    );
+    if (candidates.length === 1) return candidates[0];
+    if (candidates.length > 1) {{
+      let best = "", bestCount = -1;
+      for (const c of candidates) {{
+        const cnt = entries.filter(p => p.startsWith(`${{c}}/`)).length;
+        if (cnt > bestCount) {{ bestCount = cnt; best = c; }}
       }}
-      // 截取公共部分
-      common = common.slice(0, j);
-      if (common.length === 0) break; // 没有公共部分了，退出
+      return best;
     }}
-    
-    /* 关键修正：确保返回的是“文件夹名”边界，而不是半截单词 */
-    // 如果公共部分最后是 "data"，且原始路径是 "data/..."，那么 "data" 是完整文件夹，OK。
-    // 如果公共部分最后是 "da"（假设路径是 "database" 和 "data"），那么 "da" 不是文件夹，需要回退。
-    // 但因为我们是按 "段" (Segment) 比较的 (split("/"))，所以 common 里的元素一定是完整的文件夹名。
-    // 例如:
-    // "data" -> ["data"]
-    // "data/sub" -> ["data", "sub"]
-    // 公共段是 ["data"]。这代表路径 "data"。这是合法的。
-    
-    // 如果 common 是空数组，说明没有公共文件夹
-    if (common.length === 0) {{
-      /* [FIX-4] 找不到根时返回 null（而不是空串），与「根就是空串」区分开 */
-      return null;
+  
+    const segLists = entries.map(p => p.split("/"));
+    if (segLists.length) {{
+      let common = segLists[0].slice(0, -1);
+      for (const segs of segLists) {{
+        let i = 0;
+        while (i < common.length && i < segs.length - 1 && segs[i] === common[i]) i++;
+        common = common.slice(0, i);
+      }}
+      if (common.length) return common.join("/");
     }}
-    
-    return common.join("/");
+    /* [FIX-4] 找不到根时返回 null（而不是空串），与「根就是空串」区分开 */
+    return null;
   }}
 
   function buildTree(groups) {{
