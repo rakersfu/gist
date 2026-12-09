@@ -810,8 +810,7 @@ def generate_html(batch_size=30):
       const rootSpan = document.createElement("span");
       rootSpan.className = "group-name";
       /* 修改根目录显示名称 */
-      /* rootSpan.textContent = `根目录（${{rootFiles.count}} 项）`; */
-      rootSpan.textContent = `{{rootFiles.fullPath}}（{{rootFiles.count}} 项）`;
+      rootSpan.textContent = `根目录（${{rootFiles.count}} 项）`;
       rootSpan.style.marginLeft = "0";
 
       /* [FIX-13] 仅当「根目录」文字本身命中时才高亮 */
