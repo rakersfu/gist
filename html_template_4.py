@@ -1,3 +1,14 @@
+# -----------------------------------------------------------------------------
+# 前端逻辑变更摘要
+# -----------------------------------------------------------------------------
+# [CSS]      : 在 </style> 前新增 .v-spinner 缓冲转圈样式。
+# [Init]     : 在 let isLoading = false; 后新增 warmVideo() 及 preloadObserver (IO)。
+# [Render]   : renderTile 视频段中，mouseenter 触发预热，IO 观察辅助预热（保留兜底）。
+# [Player]   : createPlayer 内新增 spinner 节点，并监听 waiting/playing 事件。
+# [Toggle]   : togglePlay 统一执行 warmVideo；失败则复位 dataset.loaded；按需显隐 spinner。
+# [Cleanup]  : clearGrid 中补充 preloadObserver.unobserve，防止 IO 持有已移除节点。
+# -----------------------------------------------------------------------------
+
 # 桌面端：滚到视频瓦片，Network 会看到 metadata 请求（原本只在悬停时发）。
 # 手机端：滚动停下后立即点播放 → 应立即出现白色转圈，首播明显快于改前。
 # 失败重试：飞行模式下点播放 → 转圈出现后消失并报错；恢复网络再点可正常播放。
