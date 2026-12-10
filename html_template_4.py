@@ -381,6 +381,24 @@ def generate_html(batch_size=30):
   .custom-controls .loop {{ width: 24px; height: 24px; font-size: 1.15rem; }}
   .custom-controls input[type="range"] {{ flex: 0 0 auto; width: 62%; min-width: 0; }}
   .custom-controls .time {{ flex: 0 0 auto; font-size: 0.78rem; white-space: nowrap; }}
+
+  /* ====[FIX-LAZY] 视频缓冲指示器（移动端首播延迟的感知补偿）==== */
+  .v-spinner {{
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.28);
+    border-top-color: #fff;
+    box-sizing: border-box;
+    animation: vspin 0.8s linear infinite;
+    pointer-events: none;
+    z-index: 11;
+  }}
+  .v-spinner[hidden] {{ display: none; }}
+  @keyframes vspin {{ to {{ transform: rotate(360deg); }} }}
 </style>
 </head>
 <body>
@@ -617,22 +635,9 @@ def generate_html(batch_size=30):
         accPath = accPath ? `${{accPath}}/${{seg}}` : seg;
         node = ensureChild(node, seg);
         node.relPath = accPath;
-
-        /* [FIX-14] 中间目录也补上 fullPath。
-           原来只在叶子节点写 fullPath，导致 photos 这类节点落在
-           data 根之外、又没有子目录时拿不到可点击路径 */
-        const nodeFullPath = (rootPrefix !== null && rootPrefix !== undefined &&
-                              fullPath.startsWith(rootPrefix + "/"))
-          ? `${{rootPrefix}}/${{accPath}}`
-          : accPath;
-
         if (i === segs.length - 1) {{
           node.fullPath    = fullPath;
           node.count       = (groups[fullPath] || []).length;
-          node.displayName = seg;
-        }} else if (node.fullPath === undefined) {{
-          node.fullPath    = nodeFullPath;
-          node.count       = (groups[nodeFullPath] || []).length;
           node.displayName = seg;
         }}
       }}
@@ -692,13 +697,8 @@ def generate_html(batch_size=30):
       }}
 
       title.onclick = () => {{
-        /* [FIX-14] fullPath 缺失时回退到 relPath，保证节点一定点得开 */
-        let target = node.fullPath;
-        if (target === undefined && node.relPath && allGroups[node.relPath]) {{
-          target = node.relPath;
-        }}
-        if (target !== undefined) {{
-          loadGallery(target);
+        if (node.fullPath !== undefined) {{
+          loadGallery(node.fullPath);
         }}
         if (hasKids) {{
           /* [FIX-5] 同时处理搜索态展开 */
@@ -855,6 +855,39 @@ def generate_html(batch_size=30):
   const BATCH_SIZE = {batch_size};
 
   let isLoading = false;
+
+  /* ==========================================
+     [FIX-LAZY] 视频视口预热 —— 修复移动端首次播放延迟
+     原方案绑 mouseenter：触屏要等 click 前几毫秒才补发，
+     等于「点了才开始下 metadata」，延迟就是完整的一次网络往返。
+     改为进入视口即注入 src，滚到哪预热到哪，触屏/鼠标一致。
+     rootMargin 400px ≈ 提前一屏，停下即可点、点了就播。
+     ========================================== */
+  function warmVideo(media, level) {{
+    if (!media || media.tagName !== "VIDEO") return;
+    if (media.dataset.loaded === "true") return;
+    const src = media.dataset.file;
+    if (!src) return;
+
+    media.dataset.loaded = "true";
+    media.preload = level || "metadata";
+    media.src = src;
+
+    /* 预加载阶段失败时复位，避免该瓦片永久失效 */
+    media.addEventListener("error", () => {{
+      media.dataset.loaded = "false";
+    }}, {{ once: true }});
+  }}
+
+  const preloadObserver = ("IntersectionObserver" in window)
+    ? new IntersectionObserver((entries) => {{
+        entries.forEach((entry) => {{
+          if (!entry.isIntersecting) return;
+          preloadObserver.unobserve(entry.target);   /* 只预热一次 */
+          warmVideo(entry.target.querySelector("video"), "metadata");
+        }});
+      }}, {{ root: null, rootMargin: "400px 0px", threshold: 0.01 }})
+    : null;
 
   function attachScrollListener() {{
     const grid = $("grid");
@@ -1248,6 +1281,11 @@ def generate_html(batch_size=30):
       const filename = tile.querySelector(".filename");
       if (filename) removeFilenameEffect(filename);
       tileSizeObserver.unobserve(tile);
+      /* [FIX-LAZY] 同步解除预热观察，避免切相册后 IO 仍持有已移除节点 */
+      if (preloadObserver) {{
+        const vw = tile.querySelector(".video-wrapper");
+        if (vw) preloadObserver.unobserve(vw);
+      }}
       tile.remove();
     }});
     grid.innerHTML = "";
@@ -1374,15 +1412,15 @@ def generate_html(batch_size=30):
       wrapper.appendChild(player);
       wrapper.appendChild(createFilename(getDisplayName(item)));
 
-      /* 如果你的页面视频很多、带宽敏感，可以保留；如果想最省资源，可以删掉下面这段。 */
+      /* [FIX-LAZY] 原 mouseenter 预热在移动端无效（补发时机已晚于点击），
+         改为 IntersectionObserver：瓦片进入视口即预热 metadata。 */
       if (item.type === "video") {{
-        wrapper.addEventListener("mouseenter", () => {{
-          if (media.dataset.loaded !== "true") {{
-            media.src = media.dataset.file;
-            media.preload = "metadata";
-            media.dataset.loaded = "true";
-          }}
-        }});
+        if (preloadObserver) {{
+          preloadObserver.observe(wrapper);
+        }} else {{
+          /* 兜底：不支持 IntersectionObserver 的旧浏览器，退回悬停预热 */
+          wrapper.addEventListener("mouseenter", () => warmVideo(media, "metadata"));
+        }}
       }}
 
       tile.appendChild(wrapper);
@@ -1463,6 +1501,25 @@ def generate_html(batch_size=30):
     const timeLabel = player.querySelector(".time");
     const loopBtn   = player.querySelector(".loop");
 
+    /* ====[FIX-LAZY] 缓冲转圈：让用户看到「在加载」而不是「卡住」==== */
+    let spinner = null;
+    if (type === "video") {{
+      spinner = document.createElement("div");
+      spinner.className = "v-spinner";
+      spinner.hidden = true;
+      wrapper.appendChild(spinner);
+    }}
+    const showSpinner = () => {{ if (spinner) spinner.hidden = false; }};
+    const hideSpinner = () => {{ if (spinner) spinner.hidden = true; }};
+
+    media.addEventListener("waiting",  showSpinner);
+    media.addEventListener("seeking",  showSpinner);
+    media.addEventListener("playing",  hideSpinner);
+    media.addEventListener("canplay",  hideSpinner);
+    media.addEventListener("pause",    hideSpinner);
+    media.addEventListener("ended",    hideSpinner);
+    media.addEventListener("error",    hideSpinner);
+
     /* const togglePlay = () => {{
       stopOtherPlayers(wrapper);
 
@@ -1505,45 +1562,52 @@ def generate_html(batch_size=30):
       }}
     }}; */
 
-    /* 边缓存边播放替换部分代码，已注释掉上面的类似代码 */
+    /* 边缓存边播放 + 视口预热，已注释掉上面的旧版本 */
     const togglePlay = () => {{
       stopOtherPlayers(wrapper);
-    
+
       if (media.paused) {{
         if (media.tagName === "VIDEO") {{
-          if (media.dataset.loaded !== "true") {{
-            media.src = media.dataset.file;
-            media.dataset.loaded = "true";
-          }}
+          /* [FIX-LAZY] 统一由 warmVideo 注入，避免两处逻辑漂移。
+             未预热过时在此注入后立刻 play()，仍是同步链，保留用户手势。 */
+          warmVideo(media, "auto");
           media.preload = "auto";
         }}
-    
+
         const playPromise = media.play();
         if (playPromise && playPromise.catch) {{
           playPromise.catch(err => {{
             console.error("⚠ 播放失败：", err, media.src);
-    
+
+            /* [FIX-LAZY] 网络/解码类失败允许重试；手势类失败不复位，避免白下载一次 */
+            if (media.tagName === "VIDEO" && err && err.name !== "NotAllowedError") {{
+              media.dataset.loaded = "false";
+            }}
+            hideSpinner();
+
             if (currentPlaying === wrapper) {{
               wrapper.classList.remove("playing");
               playIcon.style.display = "block";
               pauseIcon.style.display = "none";
               playBtn.title = "播放";
               currentPlaying = null;
-    
+
               if (media.tagName === "VIDEO") resetCover(media);
             }}
           }});
         }}
-    
+
         wrapper.classList.add("playing");
         playIcon.style.display  = "none";
         pauseIcon.style.display = "block";
         playBtn.title = "暂停";
         currentPlaying = wrapper;
-    
+
         if (media.tagName === "VIDEO") {{
           media.style.objectFit = "contain";
           media.style.background = "#000";
+          /* 已缓冲够就不显示，避免正常播放时闪一下 */
+          if (media.readyState < 3) showSpinner();
         }}
       }} else {{
         media.pause();
