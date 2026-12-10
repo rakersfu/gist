@@ -1,3 +1,4 @@
+# curl -s "https://raw.githubusercontent.com/rakersfu/gist/main/html_template.py" | tee /media/html_template.py > /dev/null 2>&1 && echo "下载完成"
 # -----------------------------------------------------------------------------
 # 前端逻辑变更摘要
 # -----------------------------------------------------------------------------
