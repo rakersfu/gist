@@ -1027,7 +1027,9 @@ def generate_html(batch_size=30):
   function stripTextExt(name) {{
     if (SHOW_EXTENSION) return name;
     if (typeof name !== "string") return "";
-    return name.replace(/(\.(?:txt|log))+$/i, "");
+    /* return name.replace(/(\.(?:txt|log))+$/i, ""); */
+    /* 新增conf and json等的支持 */
+    return name.replace(/(\.(?:txt|log|conf|cfg|ini|json|ya?ml|toml|properties))+$/i, "");
   }}
 
   // 取与卡片底部文字完全一致的字符串（供搜索使用）
