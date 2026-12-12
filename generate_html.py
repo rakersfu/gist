@@ -40,7 +40,12 @@ IMAGE_EXTS_SRC = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".jfif"}
 IMAGE_EXTS_ANY = IMAGE_EXTS_SRC | {".webp", ".gif"}
 AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac"}
 VIDEO_EXTS = {".mp4", ".webm", ".mov", ".avi", ".mkv"}
-TEXT_EXTS = {".txt", ".log"}
+#TEXT_EXTS = {".txt", ".log"}
+TEXT_EXTS = {
+    ".txt", ".log",
+    ".conf", ".cfg", ".ini", ".json",
+    ".yaml", ".yml", ".toml", ".properties",
+}
 PDF_EXT = ".pdf"
 HTML_EXTS = {".html", ".htm"}
 
