@@ -195,6 +195,8 @@ find / -name "*claude*" -type f 2>/dev/null
 # 改名
 在以proxy_params开头的文件后面统一加后缀名.txt,命令如下
 for f in proxy_params*; do mv "$f" "${f}.txt"; done
+合并文件内容
+awk 'FNR==1 {print "\n### Source File: " FILENAME " ###\n"} 1' proxy_params*.txt > merged_proxy_params.txt
 
 # 搜索时排除某类文件
 grep -rn --exclude='*.md' -E "UPREDIS_TOKEN|UPREDIS_REDIS_URL|UPREDIS_LOG_LEVEL" .
