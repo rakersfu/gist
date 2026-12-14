@@ -406,6 +406,9 @@ sudo systemctl start xray.service
 sudo systemctl stop xray.service
 xray run -c /usr/local/etc/xray/config.json -test
 
+# 测试网站连通性
+root@LegendVPS-rake:/# curl -o /dev/null -s -w "%{http_code}\n" https://www.google.com
+  
 # Xray查看实时日志
 sudo journalctl -u xray.service -f
 sudo journalctl -u xray.service -n 2 -f
