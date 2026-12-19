@@ -28,6 +28,12 @@
       ]
     },
     {
+      "name": "android",
+      "links": [
+        { "text": "Gitee 推送", "href": "knowledge/android/adb_scrcpy_guide.html" }
+      ]
+    },
+    {
       "name": "Git 与仓库",
       "links": [
         { "text": "Github推送教程", "href": "github_push.html" },
