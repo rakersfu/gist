@@ -30,7 +30,7 @@
     {
       "name": "android",
       "links": [
-        { "text": "Gitee 推送", "href": "knowledge/android/adb_scrcpy_guide.html" }
+        { "text": "adb_scrcpy", "href": "knowledge/android/adb_scrcpy_guide.html" }
       ]
     },
     {
